@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance System - Shaqaale</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#182235;--muted:#68758a;--line:#e4e9f1;--blue:#2457d6;--green:#168653;--red:#cf3e4d;--amber:#b7791f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,sans-serif}
+header{background:#172b55;color:white;padding:22px max(20px,calc((100% - 1120px)/2));}
+header h1{margin:0;font-size:25px}header p{margin:4px 0 0;color:#d5def1}
+main{max-width:1120px;margin:22px auto;padding:0 16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+nav button,.btn{border:0;border-radius:9px;padding:10px 14px;background:#e7edfb;color:#24458d;font-weight:700;cursor:pointer}
+nav button.active,.primary{background:var(--blue);color:white}
+button:disabled{opacity:.5;cursor:not-allowed}
+.panel{display:none}.panel.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.card,.box{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px}
+.card small{color:var(--muted)}.number{font-size:27px;font-weight:800;margin-top:5px}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:150px;flex:1}
+label{font-size:13px;color:var(--muted);font-weight:700}
+input,select{border:1px solid #cfd7e5;border-radius:8px;padding:10px;background:white;color:var(--ink);font:inherit;width:100%}
+table{width:100%;border-collapse:collapse;background:white}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#f7f9fc;color:#526078;font-size:13px}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:white}
+.tag{padding:4px 8px;border-radius:20px;font-size:12px;font-weight:700}.present{background:#e3f6ed;color:#147548}.absent{background:#fdebed;color:#b52c3a}.late{background:#fff3d9;color:#94600b}.off{background:#edf0f5;color:#586579}
+.actions{display:flex;gap:6px}.small{padding:6px 9px;font-size:12px}
+.note{color:var(--muted);font-size:13px;margin:10px 0}.empty{padding:25px;text-align:center;color:var(--muted)}
+.summary{display:flex;gap:10px;flex-wrap:wrap}.summary span{background:#f0f4fc;padding:8px 12px;border-radius:8px}
+@media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}header{padding:18px}th,td{padding:9px;font-size:13px}}
+@media print{header,nav,.no-print,.row button{display:none!important}body{background:white}.panel{display:none!important}#reports{display:block!important}.card,.box{break-inside:avoid}main{max-width:none;margin:0}}
+</style>
+</head>
+<body>
+<header><h1>Attendance Management System</h1><p>Diiwaanka xaadirinta shaqaalaha • Xogtaadu waxay ku kaydsan tahay browser-kan.</p></header>
+<main>
+<nav class="no-print">
+<button class="active" data-tab="dashboard">Dashboard</button>
+<button data-tab="employees">Shaqaalaha</button>
+<button data-tab="attendance">Xaadirinta maalinlaha</button>
+<button data-tab="reports">Warbixinnada</button>
+</nav>
+
+<section id="dashboard" class="panel active">
+<div class="row"><div class="field"><label>Taariikhda</label><input type="date" id="dashDate"></div><button class="btn primary" id="todayBtn">Maanta</button></div>
+<div class="cards">
+<div class="card"><small>Shaqaale diiwaangashan</small><div class="number" id="totalEmployees">0</div></div>
+<div class="card"><small>Jooga maanta</small><div class="number" id="dashPresent">0</div></div>
+<div class="card"><small>Maqan maanta</small><div class="number" id="dashAbsent">0</div></div>
+<div class="card"><small>Daahay maanta</small><div class="number" id="dashLate">0</div></div>
+</div>
+<div class="box"><h3>Xaadirinta taariikhda la doortay</h3><div id="dashList" class="table-wrap"></div></div>
+</section>
+
+<section id="employees" class="panel">
+<div class="box">
+<h3>Diiwaangeli shaqaale</h3>
+<form id="employeeForm" class="row">
+<div class="field"><label>Magaca shaqaalaha *</label><input id="empName" required maxlength="80" placeholder="Magaca oo buuxa"></div>
+<div class="field"><label>Shaqada / Waaxda</label><input id="empDept" maxlength="80" placeholder="Tusaale: Xisaabaadka"></div>
+<div class="field"><label>Telefoon (ikhtiyaari)</label><input id="empPhone" maxlength="30" placeholder="61xxxxxxx"></div>
+<button class="btn primary" type="submit">Ku dar shaqaale</button>
+</form>
+<p class="note">Waxaad diiwaangelin kartaa ilaa 50 shaqaale. Magaca shaqaaluhu waa khasab.</p>
+</div>
+<div class="box" style="margin-top:14px"><h3>Liiska shaqaalaha</h3><div id="employeeList" class="table-wrap"></div></div>
+</section>
+
+<section id="attendance" class="panel">
+<div class="box">
+<h3>Diiwaanka xaadirinta</h3>
+<div class="row">
+<div class="field"><label>Taariikh</label><input type="date" id="attDate"></div>
+<div class="field"><label>Shaqaale</label><select id="attEmployee"><option value="">Dhammaan shaqaalaha</option></select></div>
+<div class="field"><label>Xaalad</label><select id="attStatus"><option value="Present">Jooga</option><option value="Absent">Maqan</option><option value="Late">Daahay</option><option value="Off">Fasax</option></select></div>
+<button class="btn primary" id="saveAttendance">Kaydi xaadirinta</button>
+</div>
+<p class="note">Dooro shaqaale gaar ah si aad xaaladdiisa u kaydiso. Haddii aan qof loo diiwaangelin taariikhdaas, waxaa loo tixgelinayaa “Aan la diiwaangelin” — maqnaansho si toos ah looguma xisaabinayo.</p>
+</div>
+<div class="box" style="margin-top:14px"><h3>Diiwaanka taariikhda la doortay</h3><div id="attList" class="table-wrap"></div></div>
+</section>
+
+<section id="reports" class="panel">
+<div class="box">
+<h3>Warbixin bille / sanadle</h3>
+<div class="row">
+<div class="field"><label>Nooca warbixinta</label><select id="reportType"><option value="month">Bil</option><option value="year">Sanad</option></select></div>
+<div class="field" id="monthField"><label>Bisha</label><input type="month" id="reportMonth"></div>
+<div class="field" id="yearField" style="display:none"><label>Sanadka</label><input type="number" id="reportYear" min="2000" max="2100"></div>
+<div class="field"><label>Shaqaale</label><select id="reportEmployee"><option value="">Dhammaan shaqaalaha</option></select></div>
+<button class="btn primary" id="makeReport">Samee warbixin</button>
+<button class="btn" id="csvBtn">Soo dejiso CSV</button>
+<button class="btn" onclick="window.print()">Daabac / PDF</button>
+</div>
+<div id="reportSummary" class="summary"></div>
+<div id="reportTable" class="table-wrap" style="margin-top:14px"></div>
+<p class="note">Maqnaanshaha waxaa lagu tirinayaa maalmaha si cad loogu diiwaangeliyey “Maqan”. Maalmaha aan xogtooda la gelin kuma jiraan tirinta.</p>
+</div>
+</section>
+<p class="note">Talo: xogta browser-kan ayay ku kaydsan tahay. Haddii aad nadiifiso browser data ama aad beddesho qalabka, xogtu way lumi kartaa. Isticmaal CSV si aad nuqul uga haysato.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toLocaleDateString('en-CA');
+let employees=JSON.parse(localStorage.getItem('att_employees')||'[]');
+let records=JSON.parse(localStorage.getItem('att_records')||'{}');
+let lastReport=[];
+const save=()=>{localStorage.setItem('att_employees',JSON.stringify(employees));localStorage.setItem('att_records',JSON.stringify(records));};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const statusText=s=>({Present:'Jooga',Absent:'Maqan',Late:'Daahay',Off:'Fasax'}[s]||'Aan la diiwaangelin');
+const badge=s=>`<span class="tag ${s.toLowerCase()}">${statusText(s)}</span>`;
+function setDefaults(){ $('dashDate').value=today();$('attDate').value=today();$('reportMonth').value=today().slice(0,7);$('reportYear').value=today().slice(0,4);}
+function refreshSelects(){
+ const opts=employees.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');
+ $('attEmployee').innerHTML='<option value="">Dhammaan shaqaalaha</option>'+opts;
+ $('reportEmployee').innerHTML='<option value="">Dhammaan shaqaalaha</option>'+opts;
+}
+function listForDate(date, target){
+ if(!employees.length){target.innerHTML='<div class="empty">Weli shaqaale lama diiwaangelin.</div>';return;}
+ target.innerHTML='<table><thead><tr><th>Shaqaale</th><th>Waax</th><th>Xaalad</th></tr></thead><tbody>'+employees.map(e=>{let r=records[date]?.[e.id];return `<tr><td>${esc(e.name)}</td><td>${esc(e.dept||'-')}</td><td>${r?badge(r.status):badge('Unknown')}</td></tr>`}).join('')+'</tbody></table>';
+}
+function dashboard(){
+ $('totalEmployees').textContent=employees.length;
+ const d=$('dashDate').value, day=records[d]||{};
+ $('dashPresent').textContent=Object.values(day).filter(x=>x.status==='Present').length;
+ $('dashAbsent').textContent=Object.values(day).filter(x=>x.status==='Absent').length;
+ $('dashLate').textContent=Object.values(day).filter(x=>x.status==='Late').length;
+ listForDate(d,$('dashList'));
+}
+function employeeTable(){
+ if(!employees.length){$('employeeList').innerHTML='<div class="empty">Shaqaale wali ma jiraan.</div>';return;}
+ $('employeeList').innerHTML='<table><thead><tr><th>Magaca</th><th>Waax / Shaqo</th><th>Telefoon</th><th>Fal</th></tr></thead><tbody>'+employees.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.dept||'-')}</td><td>${esc(e.phone||'-')}</td><td><button class="btn small" onclick="editEmployee('${e.id}')">Wax ka beddel</button> <button class="btn small" onclick="deleteEmployee('${e.id}')">Tirtir</button></td></tr>`).join('')+'</tbody></table>';
+}
+window.editEmployee=id=>{let e=employees.find(x=>x.id===id);if(!e)return;let n=prompt('Magaca shaqaalaha:',e.name);if(n===null)return;if(!n.trim()){alert('Magac geli.');return;}e.name=n.trim();e.dept=prompt('Waaxda / shaqada:',e.dept||'')??e.dept;e.phone=prompt('Telefoon:',e.phone||'')??e.phone;save();render();};
+window.deleteEmployee=id=>{let e=employees.find(x=>x.id===id);if(!e||!confirm(`Ma tirtiraysaa ${e.name}? Diiwaannadiisa xaadirintana waa la tirtirayaa.`))return;employees=employees.filter(x=>x.id!==id);for(let d in records)delete records[d][id];save();render();};
+function attendanceTable(){
+ const d=$('attDate').value,day=records[d]||{};
+ const selected=$('attEmployee').value;
+ const list=employees.filter(e=>!selected||e.id===selected);
+ if(!list.length){$('attList').innerHTML='<div class="empty">Shaqaale lama helin. Marka hore shaqaale ku dar.</div>';return;}
+ $('attList').innerHTML='<table><thead><tr><th>Magaca</th><th>Xaaladda</th><th>Fal</th></tr></thead><tbody>'+list.map(e=>{let r=day[e.id];return `<tr><td>${esc(e.name)}</td><td>${r?badge(r.status):badge('Unknown')}</td><td><button class="btn small" onclick="quickStatus('${e.id}','Present')">Jooga</button> <button class="btn small" onclick="quickStatus('${e.id}','Absent')">Maqan</button> <button class="btn small" onclick="quickStatus('${e.id}','Late')">Daahay</button> <button class="btn small" onclick="quickStatus('${e.id}','Off')">Fasax</button></td></tr>`}).join('')+'</tbody></table>';
+}
+window.quickStatus=(id,status)=>{let d=$('attDate').value;if(!d)return alert('Taariikh dooro.');records[d]??={};records[d][id]={status};save();render();};
+function report(){
+ const type=$('reportType').value, period=type==='month'?$ ('reportMonth').value:$('reportYear').value;
+ if(!period)return alert('Dooro bil ama sanad.');
+ const start=type==='month'?period:period+'-01',end=type==='month'?period:period+'-12';
+ const chosen=$('reportEmployee').value;
+ const people=employees.filter(e=>!chosen||e.id===chosen);
+ lastReport=people.map(e=>{
+ let p=0,a=0,l=0,o=0,dates=[];
+ for(const [d,day] of Object.entries(records)){if(d>=start&&d<=end&&day[e.id]){let s=day[e.id].status;if(s==='Present')p++;if(s==='Absent'){a++;dates.push(d);}if(s==='Late')l++;if(s==='Off')o++;}}
+ return {name:e.name,dept:e.dept||'',present:p,absent:a,late:l,off:o,dates:dates.join('; ')};
+ });
+ const sums=lastReport.reduce((s,r)=>({p:s.p+r.present,a:s.a+r.absent,l:s.l+r.l,o:s.o+r.off}),{p:0,a:0,l:0,o:0});
+ $('reportSummary').innerHTML=`<span>Joogay: <b>${sums.p}</b></span><span>Maqnaa: <b>${sums.a}</b></span><span>Daahay: <b>${sums.l}</b></span><span>Fasax: <b>${sums.o}</b></span>`;
+ $('reportTable').innerHTML=lastReport.length?'<table><thead><tr><th>Shaqaale</th><th>Waax</th><th>Joogay</th><th>Maqnaa</th><th>Daahay</th><th>Fasax</th><th>Maalmaha maqnaanshaha</th></tr></thead><tbody>'+lastReport.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.dept)}</td><td>${r.present}</td><td><b>${r.absent}</b></td><td>${r.late}</td><td>${r.off}</td><td>${esc(r.dates||'-')}</td></tr>`).join('')+'</tbody></table>':'<div class="empty">Shaqaale lama diiwaangelin.</div>';
+}
+function render(){refreshSelects();employeeTable();attendanceTable();dashboard();}
+$('employeeForm').addEventListener('submit',e=>{e.preventDefault();if(employees.length>=50)return alert('Waxaad gaartay xadka 50 shaqaale.');let name=$('empName').value.trim();if(!name)return;if(employees.some(x=>x.name.toLowerCase()===name.toLowerCase()))return alert('Magacan horay ayuu u diiwaangashan yahay.');employees.push({id:crypto.randomUUID(),name,dept:$('empDept').value.trim(),phone:$('empPhone').value.trim()});save();e.target.reset();render();});
+$('saveAttendance').onclick=()=>{let d=$('attDate').value,id=$('attEmployee').value,s=$('attStatus').value;if(!d||!id)return alert('Dooro taariikh iyo shaqaale gaar ah.');records[d]??={};records[d][id]={status:s};save();render();};
+$('dashDate').onchange=dashboard;$('todayBtn').onclick=()=>{$('dashDate').value=today();dashboard();};
+$('attDate').onchange=attendanceTable;$('attEmployee').onchange=attendanceTable;
+$('reportType').onchange=()=>{let m=$('reportType').value==='month';$('monthField').style.display=m?'flex':'none';$('yearField').style.display=m?'none':'flex';};
+$('makeReport').onclick=report;
+$('csvBtn').onclick=()=>{if(!lastReport.length)report();if(!lastReport.length)return;let rows=[['Magaca','Waax','Joogay','Maqnaa','Daahay','Fasax','Taariikhaha maqnaanshaha'],...lastReport.map(r=>[r.name,r.dept,r.present,r.absent,r.late,r.off,r.dates])];let csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));a.download='attendance-report.csv';a.click();URL.revokeObjectURL(a.href);};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');if(b.dataset.tab==='reports')report();});
+setDefaults();render();report();
+</script>
+</body></html>
